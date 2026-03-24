@@ -1,0 +1,24 @@
+{
+  "name": "app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xdeviljinx6/Cohin_Inventory_System.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/xdeviljinx6/Cohin_Inventory_System/issues"
+  },
+  "homepage": "https://github.com/xdeviljinx6/Cohin_Inventory_System#readme",
+  "dependencies": {
+    "@upstash/redis": "^1.37.0"
+  }
+}
