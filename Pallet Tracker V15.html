@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PALLET TRACKER</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border: 2px solid black;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: bold;
+        }
+        input[type="number"] {
+            padding: 5px;
+            border: 1px solid #ccc;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid black;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #eee;
+        }
+        .summary-gross {
+            background-color: rgb(255, 0, 0);
+            color: white;
+            font-weight: bold;
+        }
+        .summary-pallet {
+            background-color: rgb(146, 208, 80);
+            font-weight: bold;
+        }
+        .summary-plastic-rate {
+            background-color: rgb(0, 176, 240);
+            font-weight: bold;
+        }
+        .summary-empty-plastic {
+            background-color: rgb(255, 192, 0);
+            font-weight: bold;
+        }
+        .summary-net {
+            background-color: rgb(0, 176, 80);
+            color: white;
+            font-weight: bold;
+        }
+        .summary-rows td {
+            text-align: center;
+        }
+        input[type="number"].bg-transparent {
+            background: transparent;
+            border: none;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1em;
+        }
+        .print-only {
+            display: none;
+        }
+        @media print {
+            @page {
+                size: letter;
+                margin: 0.25in;
+            }
+            body * {
+                visibility: hidden;
+            }
+            .print-only, .print-only * {
+                visibility: visible;
+            }
+            .print-only {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: flex-start;
+                gap: 0.1in;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 8in; /* Constrain to paper width minus margins */
+            }
+            .print-slip {
+                border: 1px solid black;
+                padding: 3px;
+                margin-bottom: 2px;
+                page-break-inside: avoid;
+                width: 2.6in;
+                box-sizing: border-box;
+                font-size: 0.6em;
+            }
+            .print-slip h2 {
+                text-align: center;
+                margin: 0;
+                font-size: 1em;
+            }
+            .print-slip table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 1.5em;
+            }
+            .print-slip th, .print-slip td {
+                border: 1px solid black;
+                padding: 1px 2px;
+                text-align: left;
+                height: 14px;
+            }
+            /* Reset and highlights for print */
+            .print-slip, .print-slip * {
+                color: black !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .print-slip .summary-gross {
+                background-color: #e0e0e0 !important;
+            }
+            .print-slip .summary-pallet {
+                background-color: #ffffff !important;
+            }
+            .print-slip .summary-empty-plastic {
+                background-color: #e0e0e0 !important;
+            }
+            .print-slip .summary-rows td:first-child {
+                font-size: 0.8em;
+                white-space: nowrap;
+            }
+            .print-slip .summary-net {
+                background-color: #ffffff !important;
+            }
+            .print-slip .summary-rows td {
+                text-align: center;
+                font-weight: bold;
+            }
+        }
+        #savedEntriesTable th, #savedEntriesTable td {
+            text-align: center;
+        }
+        #savedEntriesTable {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 10px;
+        }
+        #savedEntriesTable th, #savedEntriesTable td {
+            border: 1px solid #ccc;
+            padding: 8px;
+        }
+        #savedEntriesTable tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .btn-action {
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        .btn-edit {
+            background-color: #ffc107;
+            color: black;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PALLET TRACKER</h1>
+        <div class="input-group">
+            <label for="itemCode">Item Code:</label>
+            <input type="text" id="itemCode" placeholder="Enter Item Code">
+        </div>
+        <div class="input-group">
+            <label for="numPallets">No. of Pallets:</label>
+            <input type="number" id="numPallets" min="0" value="0">
+            <button id="printBlankBtn" class="btn-action" style="background-color: #6c757d; color: white; border: none; margin-left: 10px;">Print Blank Form</button>
+        </div>
+        <div id="tableContainer"></div>
+        <div id="actions" style="margin-top: 20px; text-align: center; display: none;">
+            <button id="saveBtn" style="padding: 10px 20px; font-size: 1.1em; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 5px;">SAVE ENTRY</button>
+            <button id="updateBtn" style="display: none; padding: 10px 20px; font-size: 1.1em; cursor: pointer; background-color: #ffc107; color: black; border: none; border-radius: 5px;">UPDATE ENTRY</button>
+            <button id="cancelEditBtn" style="display: none; padding: 10px 20px; font-size: 1.1em; cursor: pointer; background-color: #6c757d; color: white; border: none; border-radius: 5px; margin-left: 10px;">CANCEL</button>
+        </div>
+    </div>
+
+    <div class="container" style="margin-top: 40px;" id="savedEntriesContainer">
+        <h2>Saved Entries</h2>
+        <div style="margin-bottom: 10px;">
+            <button id="deleteSelectedBtn" class="btn-action" style="background-color: #dc3545; color: white; border: none;">Delete Selected</button>
+            <button id="printSelectedBtn" class="btn-action" style="background-color: #28a745; color: white; border: none;">Print Selected</button>
+        </div>
+        <table id="savedEntriesTable">
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="selectAll"></th>
+                    <th>Timestamp</th>
+                    <th>Item Code</th>
+                    <th>Pallets</th>
+                    <th>Net WT</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="savedEntriesBody">
+            </tbody>
+        </table>
+    </div>
+
+    <div id="printArea" class="print-only"></div>
+
+    <script>
+        const numPalletsInput = document.getElementById('numPallets');
+        const itemCodeInput = document.getElementById('itemCode');
+        const tableContainer = document.getElementById('tableContainer');
+        const actionsDiv = document.getElementById('actions');
+        const saveBtn = document.getElementById('saveBtn');
+        const updateBtn = document.getElementById('updateBtn');
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        const savedEntriesBody = document.getElementById('savedEntriesBody');
+        const selectAllCheckbox = document.getElementById('selectAll');
+        const deleteSelectedBtn = document.getElementById('deleteSelectedBtn');
+        const printSelectedBtn = document.getElementById('printSelectedBtn');
+        const printBlankBtn = document.getElementById('printBlankBtn');
+        const printArea = document.getElementById('printArea');
+
+        let savedEntries = JSON.parse(localStorage.getItem('palletEntries')) || [];
+        let editingId = null;
+
+        numPalletsInput.addEventListener('input', generateTable);
+        saveBtn.addEventListener('click', saveEntry);
+        updateBtn.addEventListener('click', updateEntry);
+        cancelEditBtn.addEventListener('click', cancelEdit);
+        deleteSelectedBtn.addEventListener('click', deleteSelected);
+        printSelectedBtn.addEventListener('click', printSelected);
+        printBlankBtn.addEventListener('click', printBlankForms);
+        selectAllCheckbox.addEventListener('change', () => {
+            document.querySelectorAll('.entry-checkbox').forEach(cb => cb.checked = selectAllCheckbox.checked);
+        });
+
+        function generateTable() {
+            const numPallets = parseInt(numPalletsInput.value) || 0;
+            if (numPallets <= 0) {
+                tableContainer.innerHTML = '';
+                actionsDiv.style.display = 'none';
+                return;
+            }
+
+            actionsDiv.style.display = 'block';
+
+            // Ensure correct buttons are visible
+            if (editingId === null) {
+                saveBtn.style.display = 'inline-block';
+                updateBtn.style.display = 'none';
+                cancelEditBtn.style.display = 'none';
+            } else {
+                saveBtn.style.display = 'none';
+                updateBtn.style.display = 'inline-block';
+                cancelEditBtn.style.display = 'inline-block';
+            }
+
+            let html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pallet #</th>
+                            <th>Weight (KG)</th>
+                            <th>Bundles (BDLS)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="palletRows">
+            `;
+
+            for (let i = 1; i <= numPallets; i++) {
+                html += `
+                    <tr>
+                        <td>Pallet ${i}</td>
+                        <td><input type="number" class="weight-input" step="0.01" value="0"></td>
+                        <td><input type="number" class="bundles-input" step="1" value="0"></td>
+                    </tr>
+                `;
+            }
+
+            html += `
+                    </tbody>
+                    <tbody id="summaryRows" class="summary-rows">
+                        <tr class="summary-gross">
+                            <td>GROSS WT</td>
+                            <td colspan="2" id="grossWt">0.00 KG</td>
+                        </tr>
+                        <tr class="summary-pallet">
+                            <td>PALLET WT</td>
+                            <td colspan="2"><input type="number" id="palletWt" class="bg-transparent" step="0.01" value="0"></td>
+                        </tr>
+                        <tr class="summary-plastic-rate">
+                            <td>PLASTIC RATE</td>
+                            <td colspan="2"><input type="number" id="plasticRate" class="bg-transparent" step="0.001" value="0"></td>
+                        </tr>
+                        <tr class="summary-empty-plastic">
+                            <td>EMPTY PLASTIC</td>
+                            <td colspan="2" id="emptyPlastic">0.00 KG</td>
+                        </tr>
+                        <tr class="summary-net">
+                            <td>NET WT</td>
+                            <td colspan="2" id="netWt">0.00 KG</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div id="timestamp" style="font-size: 0.8em; font-style: italic; text-align: right; margin-top: 10px;"></div>
+            `;
+
+            tableContainer.innerHTML = html;
+            addEventListeners();
+            calculate();
+        }
+
+        function addEventListeners() {
+            document.querySelectorAll('.weight-input, .bundles-input').forEach(input => {
+                input.addEventListener('input', calculate);
+            });
+            document.getElementById('palletWt').addEventListener('input', calculate);
+            document.getElementById('plasticRate').addEventListener('input', calculate);
+        }
+
+        let currentCalculation = {};
+
+        function calculate() {
+            let totalWeight = 0;
+            let totalBundles = 0;
+            const palletsData = [];
+
+            document.querySelectorAll('#palletRows tr').forEach((row, index) => {
+                const weight = parseFloat(row.querySelector('.weight-input').value) || 0;
+                const bundles = parseFloat(row.querySelector('.bundles-input').value) || 0;
+                totalWeight += weight;
+                totalBundles += bundles;
+                palletsData.push({ weight, bundles });
+            });
+
+            const palletWt = parseFloat(document.getElementById('palletWt').value) || 0;
+            const plasticRate = parseFloat(document.getElementById('plasticRate').value) || 0;
+
+            const grossWt = totalWeight;
+            const emptyPlastic = plasticRate * totalBundles;
+            const netWt = grossWt - palletWt - emptyPlastic;
+
+            document.getElementById('grossWt').textContent = grossWt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' KG';
+            document.getElementById('emptyPlastic').textContent = emptyPlastic.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' KG';
+            document.getElementById('netWt').textContent = netWt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' KG';
+
+            currentCalculation = {
+                grossWt,
+                palletWt,
+                plasticRate,
+                emptyPlastic,
+                netWt,
+                totalBundles,
+                pallets: palletsData
+            };
+
+            updateTimestamp();
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            const timestamp = document.getElementById('timestamp');
+            if (timestamp) {
+                timestamp.textContent = 'Last Updated: ' + now.toLocaleString();
+            }
+        }
+
+        function saveEntry() {
+            const itemCode = itemCodeInput.value || 'N/A';
+            const entry = {
+                id: Date.now(),
+                timestamp: new Date().toLocaleString(),
+                itemCode: itemCode,
+                ...currentCalculation
+            };
+
+            savedEntries.push(entry);
+            localStorage.setItem('palletEntries', JSON.stringify(savedEntries));
+            
+            // Reset form
+            itemCodeInput.value = '';
+            numPalletsInput.value = '0';
+            generateTable();
+            
+            loadEntries();
+        }
+
+        function updateEntry() {
+            if (editingId === null) return;
+
+            const index = savedEntries.findIndex(e => e.id === editingId);
+            if (index === -1) return;
+
+            const itemCode = itemCodeInput.value || 'N/A';
+            
+            savedEntries[index] = {
+                ...savedEntries[index],
+                timestamp: new Date().toLocaleString() + ' (Edited)',
+                itemCode: itemCode,
+                ...currentCalculation
+            };
+
+            localStorage.setItem('palletEntries', JSON.stringify(savedEntries));
+            
+            cancelEdit();
+            loadEntries();
+            alert('Entry updated successfully!');
+        }
+
+        function loadEntries() {
+            savedEntriesBody.innerHTML = '';
+            savedEntries.forEach(entry => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td><input type="checkbox" class="entry-checkbox" data-id="${entry.id}"></td>
+                    <td>${entry.timestamp}</td>
+                    <td>${entry.itemCode}</td>
+                    <td>${entry.pallets.length}</td>
+                    <td>${entry.netWt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} KG</td>
+                    <td><button class="btn-edit" onclick="editEntry(${entry.id})">Edit</button></td>
+                `;
+                savedEntriesBody.appendChild(row);
+            });
+        }
+
+        function editEntry(id) {
+            const entry = savedEntries.find(e => e.id === id);
+            if (!entry) return;
+
+            editingId = id;
+            itemCodeInput.value = entry.itemCode;
+            numPalletsInput.value = entry.pallets.length;
+            
+            generateTable();
+
+            // Fill in the pallet weights and bundles
+            const weightInputs = document.querySelectorAll('.weight-input');
+            const bundlesInputs = document.querySelectorAll('.bundles-input');
+            
+            entry.pallets.forEach((p, i) => {
+                if (weightInputs[i]) weightInputs[i].value = p.weight;
+                if (bundlesInputs[i]) bundlesInputs[i].value = p.bundles;
+            });
+
+            document.getElementById('palletWt').value = entry.palletWt;
+            document.getElementById('plasticRate').value = entry.plasticRate;
+
+            calculate();
+
+            // UI Changes
+            saveBtn.style.display = 'none';
+            updateBtn.style.display = 'inline-block';
+            cancelEditBtn.style.display = 'inline-block';
+            
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function cancelEdit() {
+            editingId = null;
+            itemCodeInput.value = '';
+            numPalletsInput.value = '0';
+            
+            // This will hide actionsDiv if numPallets is 0
+            generateTable();
+            
+            saveBtn.style.display = 'inline-block';
+            updateBtn.style.display = 'none';
+            cancelEditBtn.style.display = 'none';
+        }
+
+        function deleteSelected() {
+            const selectedIds = Array.from(document.querySelectorAll('.entry-checkbox:checked')).map(cb => parseInt(cb.dataset.id));
+            savedEntries = savedEntries.filter(entry => !selectedIds.includes(entry.id));
+            localStorage.setItem('palletEntries', JSON.stringify(savedEntries));
+            loadEntries();
+            selectAllCheckbox.checked = false;
+        }
+
+        function escapeHTML(str) {
+            const p = document.createElement('p');
+            p.textContent = str;
+            return p.innerHTML;
+        }
+
+        function printSelected() {
+            const selectedIds = Array.from(document.querySelectorAll('.entry-checkbox:checked')).map(cb => parseInt(cb.dataset.id));
+            const toPrint = savedEntries.filter(entry => selectedIds.includes(entry.id));
+
+            if (toPrint.length === 0) {
+                alert('Please select at least one entry to print.');
+                return;
+            }
+
+            printArea.innerHTML = '';
+            toPrint.forEach(entry => {
+                const slip = document.createElement('div');
+                slip.className = 'print-slip';
+                
+                let palletsHtml = '';
+                entry.pallets.forEach((p, i) => {
+                    palletsHtml += `
+                        <tr>
+                            <td>Pallet ${i + 1}</td>
+                            <td>${p.weight.toFixed(2)}</td>
+                            <td>${p.bundles}</td>
+                        </tr>
+                    `;
+                });
+
+                slip.innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th colspan="3" style="text-align: left; font-size: 1.2em;">Item Code: ${escapeHTML(entry.itemCode)}</th>
+                            </tr>
+                            <tr>
+                                <th>Pallet #</th>
+                                <th>Weight (KG)</th>
+                                <th>Bundles (BDLS)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${palletsHtml}
+                        </tbody>
+                        <tbody class="summary-rows">
+                            <tr class="summary-gross">
+                                <td>GROSS WT</td>
+                                <td colspan="2">${entry.grossWt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} KG</td>
+                            </tr>
+                            <tr class="summary-pallet">
+                                <td>PALLET WT</td>
+                                <td colspan="2">${entry.palletWt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} KG</td>
+                            </tr>
+                            <tr class="summary-empty-plastic">
+                                <td>EMPTY PLASTIC</td>
+                                <td colspan="2">${entry.emptyPlastic.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} KG</td>
+                            </tr>
+                            <tr class="summary-net">
+                                <td>NET WT</td>
+                                <td colspan="2">${entry.netWt.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} KG</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+                printArea.appendChild(slip);
+            });
+
+            window.print();
+        }
+
+        function printBlankForms() {
+            printArea.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const slip = document.createElement('div');
+                slip.className = 'print-slip';
+                
+                let palletsHtml = '';
+                for (let j = 0; j < 15; j++) {
+                    palletsHtml += `
+                        <tr>
+                            <td>Pallet ${j + 1}</td>
+                            <td>&nbsp;</td>
+                            <td>&nbsp;</td>
+                        </tr>
+                    `;
+                }
+
+                slip.innerHTML = `
+                    <table>
+                        <thead>
+                            <tr>
+                                <th colspan="3" style="text-align: left; font-size: 1em;">Item Code: ________________</th>
+                            </tr>
+                            <tr>
+                                <th>Pallet #</th>
+                                <th>Weight (KG)</th>
+                                <th>Bundles (BDLS)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${palletsHtml}
+                        </tbody>
+                        <tbody class="summary-rows">
+                            <tr class="summary-gross">
+                                <td>GROSS WT</td>
+                                <td colspan="2">&nbsp;</td>
+                            </tr>
+                            <tr class="summary-pallet">
+                                <td>PALLET WT</td>
+                                <td colspan="2">&nbsp;</td>
+                            </tr>
+                            <tr class="summary-empty-plastic">
+                                <td>EMPTY PLASTIC</td>
+                                <td colspan="2">&nbsp;</td>
+                            </tr>
+                            <tr class="summary-net">
+                                <td>NET WT</td>
+                                <td colspan="2">&nbsp;</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                `;
+                printArea.appendChild(slip);
+            }
+
+            window.print();
+        }
+
+        // Initial load
+        loadEntries();
+    </script>
+</body>
+</html>
